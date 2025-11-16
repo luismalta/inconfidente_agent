@@ -1,0 +1,43 @@
+[project]
+name = "inconfidente-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = "==3.12.3"
+dependencies = [
+    "deepagents>=0.1.4",
+    "grandalf>=0.8",
+    "ipython>=9.5.0",
+    "langchain==1.0.3",
+    "langchain-community>=0.3.25",
+    "langchain-mcp-adapters>=0.1.10",
+    "langchain-ollama>=0.3.3",
+    "langgraph==1.0.2",
+    "mcp>=1.14.1",
+    "psycopg2-binary>=2.9.10",
+    "python-dotenv>=1.1.0",
+    "snowflake-sqlalchemy>=1.7.6",
+    "sqlalchemy>=2.0.41",
+    "sqlglot>=27.28.1",
+]
+
+[project.scripts]
+inconfidente-agent = "inconfidente_agent:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+# Set the maximum line length to 79.
+line-length = 79
+
+[tool.ruff.lint]
+extend-select = [
+    "E501",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.13.2",
+]
