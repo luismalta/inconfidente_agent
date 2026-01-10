@@ -50,10 +50,10 @@ class PostgresConnection(DBConnectionInterface):
             else:
                 cursor.execute(query)
             return cursor.fetchall()
-        except psycopg2.ProgrammingError as error:
+        except Exception as error:
             logger.error(f"Error executing query: {error}")
-            self.connection.commit()
-            return error
+            self.connection.rollback()
+            raise error
         finally:
             cursor.close()
 
@@ -129,7 +129,7 @@ class PostgresConnection(DBConnectionInterface):
         return columns_info
     
     def get_available_cities(self) -> list:
-        response = self.execute_query("select distinct(municipio) from revenues")
+        response = self.execute_query("select distinct(municipio) from receita")
         cities = []
         for city in response:
             cities.append(city[0])

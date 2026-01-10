@@ -41,10 +41,10 @@ class FewShotAgent(AgentInterface):
     
     def _get_row_samples(self) -> dict:
         return {
-            "expense_details": execute_sql.invoke({'query': 'SELECT * FROM expense_details LIMIT 5'}),
-            "expense_invoices": execute_sql.invoke({'query': 'SELECT * FROM expense_invoices LIMIT 5'}),
-            "expense_itens": execute_sql.invoke({'query': 'SELECT * FROM expense_itens LIMIT 5'}),
-            "revenues": execute_sql.invoke({'query': 'SELECT * FROM revenues LIMIT 5'})
+            "detalhes_despesa": execute_sql.invoke({'query': 'SELECT * FROM detalhes_despesa LIMIT 5'}),
+            "fatura_despesa": execute_sql.invoke({'query': 'SELECT * FROM fatura_despesa LIMIT 5'}),
+            "item_despesa": execute_sql.invoke({'query': 'SELECT * FROM item_despesa LIMIT 5'}),
+            "receita": execute_sql.invoke({'query': 'SELECT * FROM receita LIMIT 5'})
         }
     
     def _get_qa_samples(self) -> list:
@@ -52,17 +52,17 @@ class FewShotAgent(AgentInterface):
             {
             "id": "N1",
             "input": "Quais os 5 municípios com maior valor médio de despesa por beneficiário?",
-            "gold_sql": "SELECT \n    municipio,\n    COUNT(DISTINCT beneficiario) as qtd_beneficiarios,\n    SUM(valor) as valor_total,\n    ROUND(SUM(valor) / COUNT(DISTINCT beneficiario), 2) as valor_medio_por_beneficiario\nFROM public.expense_details\nGROUP BY municipio\nHAVING COUNT(DISTINCT beneficiario) > 10\nORDER BY valor_medio_por_beneficiario DESC\nLIMIT 5;"
+            "gold_sql": "SELECT \n    municipio,\n    COUNT(DISTINCT beneficiario) as qtd_beneficiarios,\n    SUM(valor) as valor_total,\n    ROUND(SUM(valor) / COUNT(DISTINCT beneficiario), 2) as valor_medio_por_beneficiario\nFROM public.detalhes_despesa\nGROUP BY municipio\nHAVING COUNT(DISTINCT beneficiario) > 10\nORDER BY valor_medio_por_beneficiario DESC\nLIMIT 5;"
             },
             {
             "id": "N2",
             "input": "Para cada subfunção, mostre o total de despesas nos meses de verão (janeiro, fevereiro e março) comparado com o resto do ano em 2025.",
-            "gold_sql": "SELECT \n    subfuncao,\n    SUM(CASE WHEN EXTRACT(MONTH FROM data_empenho) IN (1, 2, 3) THEN valor ELSE 0 END) as valor_verao,\n    SUM(CASE WHEN EXTRACT(MONTH FROM data_empenho) NOT IN (1, 2, 3) THEN valor ELSE 0 END) as valor_resto_ano,\n    SUM(valor) as valor_total,\n    ROUND(\n        100.0 * SUM(CASE WHEN EXTRACT(MONTH FROM data_empenho) IN (1, 2, 3) THEN valor ELSE 0 END) / \n        NULLIF(SUM(valor), 0), \n        2\n    ) as percentual_verao\nFROM public.expense_details\nWHERE ano = '2025' AND data_empenho IS NOT NULL\nGROUP BY subfuncao\nHAVING SUM(valor) > 100000\nORDER BY valor_total DESC;"
+            "gold_sql": "SELECT \n    subfuncao,\n    SUM(CASE WHEN EXTRACT(MONTH FROM data_empenho) IN (1, 2, 3) THEN valor ELSE 0 END) as valor_verao,\n    SUM(CASE WHEN EXTRACT(MONTH FROM data_empenho) NOT IN (1, 2, 3) THEN valor ELSE 0 END) as valor_resto_ano,\n    SUM(valor) as valor_total,\n    ROUND(\n        100.0 * SUM(CASE WHEN EXTRACT(MONTH FROM data_empenho) IN (1, 2, 3) THEN valor ELSE 0 END) / \n        NULLIF(SUM(valor), 0), \n        2\n    ) as percentual_verao\nFROM public.detalhes_despesa\nWHERE ano = '2025' AND data_empenho IS NOT NULL\nGROUP BY subfuncao\nHAVING SUM(valor) > 100000\nORDER BY valor_total DESC;"
             },
             {
             "id": "N3",
             "input": "Liste as despesas com valor superior a 100 mil reais que tiveram mais de 30 dias entre empenho e pagamento, agrupadas por tipo de despesa.",
-            "gold_sql": "SELECT \n    tipo,\n    COUNT(*) as quantidade_despesas,\n    SUM(valor) as valor_total,\n    ROUND(AVG(data_pagamento - data_empenho), 2) as media_dias,\n    MIN(data_pagamento - data_empenho) as min_dias,\n    MAX(data_pagamento - data_empenho) as max_dias\nFROM public.expense_details\nWHERE valor > 100000\n    AND data_empenho IS NOT NULL\n    AND data_pagamento IS NOT NULL\n    AND (data_pagamento - data_empenho) > 30\nGROUP BY tipo\nORDER BY valor_total DESC;"
+            "gold_sql": "SELECT \n    tipo,\n    COUNT(*) as quantidade_despesas,\n    SUM(valor) as valor_total,\n    ROUND(AVG(data_pagamento - data_empenho), 2) as media_dias,\n    MIN(data_pagamento - data_empenho) as min_dias,\n    MAX(data_pagamento - data_empenho) as max_dias\nFROM public.detalhes_despesa\nWHERE valor > 100000\n    AND data_empenho IS NOT NULL\n    AND data_pagamento IS NOT NULL\n    AND (data_pagamento - data_empenho) > 30\nGROUP BY tipo\nORDER BY valor_total DESC;"
             }
         ]
 
