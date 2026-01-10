@@ -24,10 +24,12 @@ class State(TypedDict):
 
 
 class AgentInterface(ABC):
+
     def __init__(self, model: str = "qwen3:14b", temperature: float = 0.1):
         self.llm = self._build_llm(model, temperature)
         self.llm_structured = self.llm.with_structured_output(QueryResponse)
-        self.graph = self._build_graph()
+        self.graph = self._build_graph().compile()
+        self.state: State = None
 
     def _build_llm(self, model: str, temperature: float):
         return init_chat_model(
@@ -43,7 +45,7 @@ class AgentInterface(ABC):
         graph_builder.add_edge("run_core", "execute_planning")
         graph_builder.add_edge("execute_planning", END)
 
-        return graph_builder.compile()
+        return graph_builder
     
     @abstractmethod
     def _run_core(self, llm: any, state: State):
@@ -81,16 +83,11 @@ class AgentInterface(ABC):
         return state
 
     def run_workflow(self, user_input: str) -> dict:
-        metadata = {
-            "query": None,
-            "result": None,
-        }
         stream = self.graph.stream(
             {"messages": [{"role": "user", "content": user_input}]}
         )
         for event in stream:
             for value in event.values():
-                metadata["query"] = value.get("query", "")
-                metadata["result"] = value.get("result", None)
+                print(value)
 
-        return metadata
+        return self.state
