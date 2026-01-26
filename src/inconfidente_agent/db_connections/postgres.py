@@ -57,31 +57,17 @@ class PostgresConnection(DBConnectionInterface):
         finally:
             cursor.close()
 
-    def get_schemas_info(self) -> dict:
-        """Get information about the schemas in the database."""
-        schema_info = {}
-
-        # schemas = self.execute_query(
-        #     """
-        #     SELECT schema_name 
-        #     FROM information_schema.schemata
-        #     WHERE schema_name NOT LIKE 'pg_%' 
-        #     AND schema_name != 'information_schema';
-        #     """
-        # )
-
-        schemas = ['public']
-
-        for schema in schemas:
-            # schema_name = schema[0]
-            schema_info[schema] = {
-                "tables": self._get_tables_info(schema)
-            }
-        return schema_info
-
-    def _get_tables_info(self, schema_name: str) -> dict:
-        """Get information about tables in the specified schema."""
-        tables_info = {}
+    def get_schemas_info(self, schema_name: str = 'public') -> str:
+        """Get information about the schemas in the database.
+        
+        Args:
+            schema_name: The schema name to retrieve information from (default: 'public')
+            
+        Returns:
+            A formatted string with table and column information in the format:
+            Table <table_name>, columns = [<column_name>, ...]
+        """
+        schema_info = []
 
         tables = self.execute_query(
             """
@@ -95,11 +81,11 @@ class PostgresConnection(DBConnectionInterface):
 
         for table in tables:
             table_name = table[0]
-            tables_info[table_name] = {
-                "columns": self._get_columns_info(schema_name, table_name)
-            }
+            columns = self._get_columns_info(schema_name, table_name)
+            column_names = [col["name"] for col in columns]
+            schema_info.append(f"Table {table_name}, columns = {column_names}")
 
-        return tables_info
+        return "\n".join(schema_info)
 
     def _get_columns_info(self, schema_name: str, table_name: str) -> list:
         """Get information about columns in the specified table."""
