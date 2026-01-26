@@ -47,9 +47,12 @@ class State(TypedDict):
     result: any
     error: bool
     error_message: str
+    current_attempt: int
 
 
 class FewShotCoTAgentSelfCorrection(AgentInterface):
+
+    MAX_CORRECTION_ATTEMPTS = 3
     
     def _get_row_samples(self) -> dict:
         return {
@@ -131,6 +134,9 @@ class FewShotCoTAgentSelfCorrection(AgentInterface):
         return state
     
     def error_correction(self, state: State):
+        current_attempt = state.get("correction_attempts", 0)
+        state["correction_attempts"] = current_attempt + 1
+
         response = self.llm_structured.invoke(
             error_correction_prompt_template.invoke({
                 "original_sql": state["query"],
@@ -154,11 +160,11 @@ class FewShotCoTAgentSelfCorrection(AgentInterface):
         
 
 
-agent = FewShotCoTAgentSelfCorrection()
-question = "Para cada despesa, mostre o valor total, a quantidade de itens e a quantidade de notas fiscais associadas."
+# agent = FewShotCoTAgentSelfCorrection()
+# question = "Para cada despesa, mostre o valor total, a quantidade de itens e a quantidade de notas fiscais associadas."
 # state = {
 #     "messages": [{"role": "user", "content": question}],
 #     "structured_response": True
 # }
 
-agent.run_workflow(question)
+# agent.run_workflow(question)
