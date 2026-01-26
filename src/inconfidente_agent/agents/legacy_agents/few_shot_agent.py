@@ -6,7 +6,7 @@ from langgraph.graph.message import add_messages
 from langchain_core.prompts import ChatPromptTemplate
 
 
-from inconfidente_agent.agents.agent_interface import AgentInterface
+from inconfidente_agent.agents.legacy_agents.agent_interface import AgentInterface
 from inconfidente_agent.tools.postgres import execute_sql, get_schemas_info, get_available_cities
 
 plan_system_message = """Você é um especialista em PostgreSQL e análise de dados municipais brasileiros.

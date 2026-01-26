@@ -3,9 +3,10 @@ from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 from langgraph.graph.message import add_messages
+from langgraph.graph import StateGraph, START, END
 from langchain_core.prompts import ChatPromptTemplate
 
-from inconfidente_agent.agents.agent_interface import AgentInterface
+from inconfidente_agent.agents.legacy_agents.agent_interface import AgentInterface
 from inconfidente_agent.tools.postgres import execute_sql, get_schemas_info, get_available_cities
 
 plan_system_message = """Você é um especialista em PostgreSQL e análise de dados municipais brasileiros.
@@ -22,6 +23,16 @@ plan_prompt_template = ChatPromptTemplate(
 )
 
 
+error_correction_system_message = """Você é um especialista em PostgreSQL e análise de dados municipais brasileiros.
+Sua tarefa é corrigir consultas SQL que retornaram erros, com base na mensagem de erro fornecida.
+Use o schema do banco: {schemas_info}
+Cidades disponíveis: {cities}
+Dê como resposta apenas o SQL corrigido, sem explicações adicionais.
+"""
+error_correction_prompt_template = ChatPromptTemplate(
+    [("system", error_correction_system_message), ("user", "A consulta SQL original foi: {original_sql}\nA mensagem de erro retornada foi: {error_message}\nCom base nisso, corrija a consulta SQL.")]
+)
+
 class QueryResponse(BaseModel):
     """
     Represents a football player with their details.
@@ -34,16 +45,21 @@ class State(TypedDict):
     schemas_info: any
     query: str
     result: any
+    error: bool
+    error_message: str
+    current_attempt: int
 
 
-class FewShotCoTAgent(AgentInterface):
+class FewShotCoTAgentSelfCorrection(AgentInterface):
+
+    MAX_CORRECTION_ATTEMPTS = 3
     
     def _get_row_samples(self) -> dict:
         return {
-            "expense_details": execute_sql.invoke({'query': 'SELECT * FROM expense_details LIMIT 5'}),
-            "expense_invoices": execute_sql.invoke({'query': 'SELECT * FROM expense_invoices LIMIT 5'}),
-            "expense_itens": execute_sql.invoke({'query': 'SELECT * FROM expense_itens LIMIT 5'}),
-            "revenues": execute_sql.invoke({'query': 'SELECT * FROM revenues LIMIT 5'})
+            "expense_details": execute_sql.invoke({'query': 'SELECT * FROM detalhes_despesa LIMIT 5'}),
+            "expense_invoices": execute_sql.invoke({'query': 'SELECT * FROM fatura_despesa LIMIT 5'}),
+            "expense_itens": execute_sql.invoke({'query': 'SELECT * FROM item_despesa LIMIT 5'}),
+            "revenues": execute_sql.invoke({'query': 'SELECT * FROM receita LIMIT 5'})
         }
     
     def _get_qa_samples(self) -> list:
@@ -68,9 +84,28 @@ class FewShotCoTAgent(AgentInterface):
             }
         ]
 
-    def _run_core(self, llm: any, state: State):
+    def _build_graph(self) -> StateGraph:
 
-        response = llm.invoke(
+        graph_builder = StateGraph(State)
+
+        graph_builder.add_node("plan_sql", self.plan_sql)
+        graph_builder.add_node("execute_sql", self.execute_sql)
+        graph_builder.add_node("error_correction", self.error_correction)
+
+        graph_builder.add_edge(START, "plan_sql")
+        graph_builder.add_edge("plan_sql", "execute_sql")
+        graph_builder.add_conditional_edges(
+            "execute_sql",
+            self.should_run_error_correction,
+            ["error_correction", END]
+        )
+        graph_builder.add_edge("error_correction", "execute_sql")
+
+        return graph_builder
+
+    def plan_sql(self, state: State):
+
+        response = self.llm_structured.invoke(
             plan_prompt_template.invoke({
                 "input": state["messages"],
                 "schemas_info": get_schemas_info.invoke({}),
@@ -80,4 +115,56 @@ class FewShotCoTAgent(AgentInterface):
             })
         )
 
-        return response
+        state["query"] = response.sql_query
+
+        self.state = state
+        return state
+    
+    def _run_core(self, llm: any, state: State):
+        pass
+    
+    def execute_sql(self, state: State):
+        result = execute_sql.invoke({'query': state["query"]})
+        if "error" in result:
+            state["error"] = True
+            state["error_message"] = result["error"]
+        state["result"] = result
+
+        self.state = state
+        return state
+    
+    def error_correction(self, state: State):
+        current_attempt = state.get("correction_attempts", 0)
+        state["correction_attempts"] = current_attempt + 1
+
+        response = self.llm_structured.invoke(
+            error_correction_prompt_template.invoke({
+                "original_sql": state["query"],
+                "error_message": state["error_message"],
+                "schemas_info": get_schemas_info.invoke({}),
+                "cities": get_available_cities.invoke({})
+            })
+        )
+
+        state["query"] = response.sql_query
+        state["error"] = False
+        state["error_message"] = ""
+
+        self.state = state
+        return state
+    
+    def should_run_error_correction(self, state: State):
+        if state.get("error", False):
+            return "error_correction"
+        return END
+        
+
+
+# agent = FewShotCoTAgentSelfCorrection()
+# question = "Para cada despesa, mostre o valor total, a quantidade de itens e a quantidade de notas fiscais associadas."
+# state = {
+#     "messages": [{"role": "user", "content": question}],
+#     "structured_response": True
+# }
+
+# agent.run_workflow(question)

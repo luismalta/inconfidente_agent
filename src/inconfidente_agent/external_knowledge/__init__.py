@@ -1,0 +1,2 @@
+from .cities_mapping import cities_description
+from .tables_description import tables_description
