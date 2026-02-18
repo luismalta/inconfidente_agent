@@ -9,15 +9,20 @@ from inconfidente_agent.state import State
 
 class AgentInterface(ABC):
 
-    def __init__(self, model: str = "qwen3:14b", temperature: float = 0.1):
-        self.llm = self._build_llm(model, temperature)
+    def __init__(self, model: str = "qwen3:14b", temperature: float = 0.1, num_predict: int = 2048, num_ctx: int = 4096):
+        self.llm = self._build_llm(model, temperature, num_predict, num_ctx)
         self.llm_structured = self.llm.with_structured_output(QueryResponse)
         self.graph = self._build_graph().compile()
-        self.state: State = None
+        self.state: State = State()
 
-    def _build_llm(self, model: str, temperature: float):
+    def _build_llm(self, model: str, temperature: float, num_predict: int, num_ctx: int):
         return init_chat_model(
-            model_provider="ollama", model=model, temperature=temperature)
+            model_provider="ollama",
+            model=model,
+            temperature=temperature,
+            num_predict=num_predict,
+            num_ctx=num_ctx,
+        )
 
     def _build_graph(self) -> StateGraph:
 
