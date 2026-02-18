@@ -9,6 +9,7 @@ dependencies = [
     "grandalf>=0.8",
     "ipython>=9.5.0",
     "langchain==1.0.3",
+    "langchain-anthropic>=1.0.1",
     "langchain-community>=0.3.25",
     "langchain-mcp-adapters>=0.1.10",
     "langchain-ollama>=0.3.3",
