@@ -13,13 +13,6 @@ from inconfidente_agent.tools.postgres import execute_sql
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-os.environ["LANGSMITH_TRACING"] = "true"
-os.environ["LANGSMITH_ENDPOINT"] = "https://api.smith.langchain.com"
-os.environ["LANGSMITH_API_KEY"] = (
-    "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"
-)
-os.environ["LANGSMITH_PROJECT"] = "pr-somber-buffalo-6"
-
 # Configuration: models and agent strategies to evaluate
 LLM_MODELS = [
     "qwen3:14b",
