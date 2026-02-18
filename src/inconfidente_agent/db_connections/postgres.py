@@ -64,8 +64,7 @@ class PostgresConnection(DBConnectionInterface):
             schema_name: The schema name to retrieve information from (default: 'public')
             
         Returns:
-            A formatted string with table and column information in the format:
-            Table <table_name>, columns = [<column_name>, ...]
+            A formatted string with table and column information including data types.
         """
         schema_info = []
 
@@ -82,8 +81,8 @@ class PostgresConnection(DBConnectionInterface):
         for table in tables:
             table_name = table[0]
             columns = self._get_columns_info(schema_name, table_name)
-            column_names = [col["name"] for col in columns]
-            schema_info.append(f"Table {table_name}, columns = {column_names}")
+            column_descriptions = [f"{col['name']} ({col['data_type']})" for col in columns]
+            schema_info.append(f"Table {table_name}, columns = [{', '.join(column_descriptions)}]")
 
         return "\n".join(schema_info)
 
