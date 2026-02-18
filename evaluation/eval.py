@@ -1,4 +1,3 @@
-import os
 import json
 import logging
 from decimal import Decimal
@@ -15,9 +14,18 @@ logger = logging.getLogger(__name__)
 
 # Configuration: models and agent strategies to evaluate
 LLM_MODELS = [
+    "qwen3-coder-next:q4_K_M",
     "qwen3:14b",
-    "llama3.1:8b",
-    "mistral:7b",
+    "glm-4.7-flash:q4_K_M",
+    "mistral-small3.1:24b",
+    "phi4:14b",
+    "gpt-oss:20b",
+    "ministral-3:14b",
+    "deepseek-r1:14b",
+    "gemma3:12b",
+    "deepseek-coder-v2:16b",
+    # 'claude-haiku-4-5-20251001',
+    # "claude-sonnet-4-5-20250929"
 ]
 
 AGENT_STRATEGIES = agents  # All agent classes from the module
@@ -131,15 +139,11 @@ def evaluate_case(case, model: str, agent_class):
     
     try:
         # Instantiate agent with specific model
-        agent = agent_class(model=model)
+        agent = agent_class(model=model, temperature=0.1)
         
-        state = {
-            "messages": [{"role": "user", "content": question}],
-            "structured_response": True
-        }
-        response = agent.run_core(state)
+        response = agent.run_workflow(question)
         
-        generated_sql = response.sql_query
+        generated_sql = response.get("query", "")
         result = execute_sql.invoke(generated_sql)
         expected_result = execute_sql.invoke(expected_sql)
         
@@ -156,7 +160,8 @@ def evaluate_case(case, model: str, agent_class):
             'expected_sql': expected_sql,
             'result': str(result),
             'expected_result': str(expected_result),
-            'error': None
+            'error': None,
+            'correction_attempts': response.get('correction_attempts', 0),
         }
         
     except Exception as e:
@@ -368,7 +373,7 @@ if __name__ == "__main__":
         models=LLM_MODELS,
         agent_strategies=AGENT_STRATEGIES,
         test_cases=test_cases,
-        max_cases=2  # Change to None for full evaluation
+        max_cases=None  # Change to None for full evaluation
     )
     
     # Generate report
