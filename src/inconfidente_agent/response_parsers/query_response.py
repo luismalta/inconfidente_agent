@@ -3,6 +3,6 @@ from pydantic import BaseModel, Field
 
 class QueryResponse(BaseModel):
     """
-    Represents a football player with their details.
+    Represents a SQL query response from the agent.
     """
-    sql_query: str = Field(..., description="The SQL query to retrieve the user information")
+    sql_query: str = Field(..., description="The SQL query to retrieve the requested data")

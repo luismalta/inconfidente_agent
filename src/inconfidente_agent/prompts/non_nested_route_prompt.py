@@ -8,6 +8,13 @@ non_nested_route_system_message = """
 # Use the schema links and Intermediate_representation to generate the SQL queries for each of the questions.
 
 {schemas_info}
+{tables_description}
+{cities_description}
+
+## IMPORTANT DATA RULES:
+- The column `ano` is VARCHAR type. Always use string comparison: ano = '2025' (NEVER ano = 2025)
+- The main expenses table is `detalhes_despesa`. Do NOT use `fatura_despesa` to count or sum expenses.
+- JOINs between expense tables require 3 keys: numero/numero_despesa, ano/ano_despesa, and municipio
 
 Q: "Liste as despesas do município de Tiradentes com valor superior a 50 mil reais."
 Schema_links: [detalhes_despesa.municipio,detalhes_despesa.valor,tiradentes,50000]
@@ -38,11 +45,11 @@ Intermediate_representation: select count( detalhes_despesa.* ) from detalhes_de
 SQL: SELECT COUNT(*) FROM detalhes_despesa d WHERE NOT EXISTS (SELECT 1 FROM fatura_despesa f WHERE d.numero = f.numero_despesa AND d.ano = f.ano_despesa AND d.municipio = f.municipio)
 
 Q: "Encontre os municípios que tiveram despesas em 2024 mas não tiveram despesas em 2023."
-Schema_links: [detalhes_despesa.municipio,detalhes_despesa.ano,2024,2023]
+Schema_links: [detalhes_despesa.municipio,detalhes_despesa.ano,'2024','2023']
 A: Let's think step by step. For creating the SQL for the given question, we need to join these tables = [].
 First, create an intermediate representation, then use it to construct the SQL query.
-Intermediate_representation: select distinct detalhes_despesa.municipio from detalhes_despesa where detalhes_despesa.ano = 2024 except select distinct detalhes_despesa.municipio from detalhes_despesa where detalhes_despesa.ano = 2023
-SQL: SELECT DISTINCT municipio FROM detalhes_despesa WHERE ano = 2024 EXCEPT SELECT DISTINCT municipio FROM detalhes_despesa WHERE ano = 2023
+Intermediate_representation: select distinct detalhes_despesa.municipio from detalhes_despesa where detalhes_despesa.ano = '2024' except select distinct detalhes_despesa.municipio from detalhes_despesa where detalhes_despesa.ano = '2023'
+SQL: SELECT DISTINCT municipio FROM detalhes_despesa WHERE ano = '2024' EXCEPT SELECT DISTINCT municipio FROM detalhes_despesa WHERE ano = '2023'
 
 Q: "Qual o município que teve o maior valor total de receitas?"
 Schema_links: [receita.municipio,receita.valor]
@@ -73,11 +80,11 @@ Intermediate_representation: select detalhes_despesa.municipio , sum( detalhes_d
 SQL: SELECT d.municipio, SUM(d.valor) AS total_despesas, SUM(r.valor) AS total_receitas FROM detalhes_despesa d JOIN receita r ON d.municipio = r.municipio GROUP BY d.municipio
 
 Q: "Encontre os beneficiários que aparecem tanto em despesas de 2023 quanto em despesas de 2024."
-Schema_links: [detalhes_despesa.beneficiario,detalhes_despesa.ano,2023,2024]
+Schema_links: [detalhes_despesa.beneficiario,detalhes_despesa.ano,'2023','2024']
 A: Let's think step by step. For creating the SQL for the given question, we need to join these tables = [].
 First, create an intermediate representation, then use it to construct the SQL query.
-Intermediate_representation: select distinct detalhes_despesa.beneficiario from detalhes_despesa where detalhes_despesa.ano = 2023 intersect select distinct detalhes_despesa.beneficiario from detalhes_despesa where detalhes_despesa.ano = 2024
-SQL: SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE ano = 2023 INTERSECT SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE ano = 2024
+Intermediate_representation: select distinct detalhes_despesa.beneficiario from detalhes_despesa where detalhes_despesa.ano = '2023' intersect select distinct detalhes_despesa.beneficiario from detalhes_despesa where detalhes_despesa.ano = '2024'
+SQL: SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE ano = '2023' INTERSECT SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE ano = '2024'
 
 """
 non_nested_route_prompt_template = ChatPromptTemplate(

@@ -10,6 +10,14 @@ Find the schema_links for generating SQL queries to the question based on the da
 and Foreign keys.
 
 {schemas_info}
+{tables_description}
+{cities_description}
+
+## IMPORTANT DATA RULES:
+- The column `ano` is VARCHAR type. Always use string comparison: ano = '2025' (NEVER ano = 2025)
+- The main expenses table is `detalhes_despesa`. Do NOT use `fatura_despesa` to count or sum expenses.
+- JOINs between expense tables require 3 keys: numero/numero_despesa, ano/ano_despesa, and municipio
+- City names in the database use readable form (e.g., 'Tiradentes', 'São Tiago', 'Santa Cruz de Minas')
 
 Q: "Quais os 5 municípios com maior valor médio de despesa por beneficiário?"
 A: Let's think step by step. In the question "Quais os 5 municípios com maior valor médio de despesa por beneficiário?", we are asked:

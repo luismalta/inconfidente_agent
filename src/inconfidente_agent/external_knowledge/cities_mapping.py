@@ -1,5 +1,5 @@
 cities_description = """
-AVAILABLE MUNICIPALITIES IN THE DATABASE:
+Normalize cities names to coded names used in the database using the following mapping:
 - alfredovasconcelos = Alfredo Vasconcelos
 - barroso = Barroso
 - caranaiba = Caranaíba

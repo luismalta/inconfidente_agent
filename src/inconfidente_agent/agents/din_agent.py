@@ -3,9 +3,9 @@ from langgraph.graph import StateGraph, START, END
 from inconfidente_agent.agents.agent_interface import AgentInterface
 from inconfidente_agent.state import State
 from inconfidente_agent.response_parsers import ClassificationResponse
+from inconfidente_agent.external_knowledge import cities_description
 from inconfidente_agent.tools.postgres import (
-    execute_sql, get_schemas_info,
-    get_available_cities
+    execute_sql, get_schemas_info
 )
 from inconfidente_agent.prompts import (
     schema_linking_prompt_template,
@@ -67,6 +67,8 @@ class Din(AgentInterface):
             schema_linking_prompt_template.invoke({
                 "input": state["question"],
                 "schemas_info": schema_info,
+                "tables_description": "",
+                "cities_description": cities_description
             })
         )
         
@@ -120,7 +122,9 @@ class Din(AgentInterface):
             plan_easy_sql_prompt_template.invoke({
                 "input": state["messages"],
                 "schemas_info": state["schemas_info"],
-                "schema_linking_output": state["schema_linking_output"]
+                "schema_linking_output": state["schema_linking_output"],
+                "tables_description": "",
+                "cities_description": cities_description
             })
         )
 
@@ -134,7 +138,9 @@ class Din(AgentInterface):
             non_nested_route_prompt_template.invoke({
                 "input": state["messages"],
                 "schema_linking_output": state["schema_linking_output"],
-                "schemas_info": state["schemas_info"]
+                "schemas_info": state["schemas_info"],
+                "tables_description": "",
+                "cities_description": cities_description
             })
         )
 
@@ -148,7 +154,9 @@ class Din(AgentInterface):
             nested_route_prompt_template.invoke({
                 "input": state["messages"],
                 "schema_linking_output": state["schema_linking_output"],
-                "schemas_info": state["schemas_info"]
+                "schemas_info": state["schemas_info"],
+                "tables_description": "",
+                "cities_description": cities_description
             })
         )
 
@@ -162,7 +170,9 @@ class Din(AgentInterface):
             self_correction_prompt_template.invoke({
                 "sql": state["query"],
                 "schemas_info": state["schemas_info"],
-                "input": state["messages"]
+                "input": state["messages"],
+                "tables_description": "",
+                "cities_description": cities_description
             })
         )
 
@@ -180,7 +190,8 @@ class Din(AgentInterface):
                 "original_sql": state["query"],
                 "error_message": state["error_message"],
                 "schemas_info": state["schemas_info"],
-                "cities": get_available_cities.invoke({})
+                "tables_description": "",
+                "cities_description": cities_description,
             })
         )
 
@@ -192,7 +203,6 @@ class Din(AgentInterface):
         return state
     
     def should_run_error_correction(self, state: State):
-        if state.get("error", False):
             return "error_correction"
         return END
     

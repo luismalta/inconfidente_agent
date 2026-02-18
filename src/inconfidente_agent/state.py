@@ -12,6 +12,6 @@ class State(TypedDict):
     result: any
     error: bool
     error_message: str
-    current_attempt: int
+    correction_attempts: int
     schema_linking_output: str
     question_category: str
