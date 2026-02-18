@@ -204,7 +204,7 @@ class DinKnowledge(AgentInterface):
         return state
     
     def should_run_error_correction(self, state: State):
-        if state.get("error", False):
+        if state.get("error", False) and state.get("correction_attempts", 0) < self.MAX_CORRECTION_ATTEMPTS:
             return "error_correction"
         return END
     
