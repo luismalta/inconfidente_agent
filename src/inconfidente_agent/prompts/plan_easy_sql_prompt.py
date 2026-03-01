@@ -7,6 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 plan_easy_sql_system_message = """
 # Use the schema links to generate the SQL queries for each of the questions.
+# EASY queries use a single table, no JOINs, no subqueries, no set operations.
 
 {schemas_info}
 {tables_description}
@@ -15,47 +16,40 @@ plan_easy_sql_system_message = """
 ## IMPORTANT DATA RULES:
 - The column `ano` is VARCHAR type. Always use string comparison: ano = '2025' (NEVER ano = 2025)
 - The main expenses table is `detalhes_despesa`. Do NOT use `fatura_despesa` to count or sum expenses.
-- JOINs between expense tables require 3 keys: numero/numero_despesa, ano/ano_despesa, and municipio
+- The `funcao` column values start with a code (e.g., '10 - SAÚDE'). Use LIKE '10%' to filter by function.
+- The `tipo` column values are: 'EE - Empenho Estimativo', 'EG - Empenho Global', 'EO - Empenho Ordinário', 'OP - Ordem de Pagamento'. Use LIKE 'EO%' to filter.
 
 Q: "Liste as despesas do município de Tiradentes com valor superior a 50 mil reais."
 Schema_links: [detalhes_despesa.municipio,detalhes_despesa.valor,Tiradentes,50000]
 SQL: SELECT * FROM detalhes_despesa WHERE municipio = 'Tiradentes' AND valor > 50000
 
-Q: "Quais os nomes dos beneficiários que receberam pagamentos de despesas do tipo 'Ordinária' ordenados pelo valor total recebido?"
-Schema_links: [detalhes_despesa.beneficiario,detalhes_despesa.tipo,detalhes_despesa.valor,Ordinária]
-SQL: SELECT beneficiario FROM detalhes_despesa WHERE tipo = 'Ordinária' ORDER BY valor DESC
-
-Q: "Para cada despesa, mostre o número da despesa, valor total e a quantidade de itens associados."
-Schema_links: [item_despesa.numero_despesa = detalhes_despesa.numero,item_despesa.ano_despesa = detalhes_despesa.ano,item_despesa.municipio = detalhes_despesa.municipio,detalhes_despesa.numero,detalhes_despesa.valor,item_despesa.item]
-SQL: SELECT d.numero, d.valor, COUNT(i.item) FROM detalhes_despesa d JOIN item_despesa i ON d.numero = i.numero_despesa AND d.ano = i.ano_despesa AND d.municipio = i.municipio GROUP BY d.numero, d.valor
-
-Q: "Quantas despesas não possuem notas fiscais associadas?"
-Schema_links: [detalhes_despesa.*,detalhes_despesa.numero = fatura_despesa.numero_despesa,detalhes_despesa.ano = fatura_despesa.ano_despesa,detalhes_despesa.municipio = fatura_despesa.municipio]
-SQL: SELECT COUNT(*) FROM detalhes_despesa d WHERE NOT EXISTS (SELECT 1 FROM fatura_despesa f WHERE d.numero = f.numero_despesa AND d.ano = f.ano_despesa AND d.municipio = f.municipio)
-
-Q: "Encontre os municípios que tiveram despesas em 2024 mas não tiveram despesas em 2023."
-Schema_links: [detalhes_despesa.municipio,detalhes_despesa.ano,'2024','2023']
-SQL: SELECT DISTINCT municipio FROM detalhes_despesa WHERE ano = '2024' EXCEPT SELECT DISTINCT municipio FROM detalhes_despesa WHERE ano = '2023'
+Q: "Quais os nomes dos beneficiários que receberam pagamentos de despesas do tipo Ordinário ordenados pelo valor total recebido?"
+Schema_links: [detalhes_despesa.beneficiario,detalhes_despesa.tipo,detalhes_despesa.valor]
+SQL: SELECT beneficiario, SUM(valor) as total FROM detalhes_despesa WHERE tipo LIKE 'EO%' GROUP BY beneficiario ORDER BY total DESC
 
 Q: "Qual o município que teve o maior valor total de receitas?"
 Schema_links: [receita.municipio,receita.valor]
 SQL: SELECT municipio FROM receita GROUP BY municipio ORDER BY SUM(valor) DESC LIMIT 1
 
-Q: "Liste os beneficiários que receberam despesas com valor acima da média de todas as despesas."
-Schema_links: [detalhes_despesa.beneficiario,detalhes_despesa.valor]
-SQL: SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE valor > (SELECT AVG(valor) FROM detalhes_despesa)
+Q: "Quantas despesas foram registradas no ano de 2025?"
+Schema_links: [detalhes_despesa.ano,'2025']
+SQL: SELECT COUNT(*) FROM detalhes_despesa WHERE ano = '2025'
 
-Q: "Mostre o nome do beneficiário e o valor total das despesas para aqueles que possuem itens com quantidade superior a 100 unidades."
-Schema_links: [item_despesa.numero_despesa = detalhes_despesa.numero,item_despesa.ano_despesa = detalhes_despesa.ano,item_despesa.municipio = detalhes_despesa.municipio,detalhes_despesa.beneficiario,detalhes_despesa.valor,item_despesa.quantidade,100]
-SQL: SELECT d.beneficiario, SUM(d.valor) FROM detalhes_despesa d JOIN item_despesa i ON d.numero = i.numero_despesa AND d.ano = i.ano_despesa AND d.municipio = i.municipio WHERE i.quantidade > 100 GROUP BY d.beneficiario
+Q: "Qual o valor médio dos itens de despesa de São Tiago?"
+Schema_links: [item_despesa.total,item_despesa.municipio,'São Tiago']
+SQL: SELECT AVG(total) FROM item_despesa WHERE municipio = 'São Tiago'
 
-Q: "Para cada município, mostre o total de despesas e o total de receitas."
-Schema_links: [detalhes_despesa.municipio,detalhes_despesa.valor,receita.municipio,receita.valor]
-SQL: SELECT d.municipio, SUM(d.valor) AS total_despesas, SUM(r.valor) AS total_receitas FROM detalhes_despesa d JOIN receita r ON d.municipio = r.municipio GROUP BY d.municipio
+Q: "Quantas despesas foram pagas no município de Prados?"
+Schema_links: [detalhes_despesa.municipio,detalhes_despesa.data_pagamento,'Prados']
+SQL: SELECT COUNT(*) FROM detalhes_despesa WHERE municipio = 'Prados' AND data_pagamento IS NOT NULL
 
-Q: "Encontre os beneficiários que aparecem tanto em despesas de 2023 quanto em despesas de 2024."
-Schema_links: [detalhes_despesa.beneficiario,detalhes_despesa.ano,'2023','2024']
-SQL: SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE ano = '2023' INTERSECT SELECT DISTINCT beneficiario FROM detalhes_despesa WHERE ano = '2024'
+Q: "Qual o total de despesas na função de educação por município em 2025? Mostre os 5 maiores."
+Schema_links: [detalhes_despesa.funcao,detalhes_despesa.municipio,detalhes_despesa.valor,detalhes_despesa.ano,'2025']
+SQL: SELECT municipio, SUM(valor) as total FROM detalhes_despesa WHERE ano = '2025' AND funcao LIKE '12%' GROUP BY municipio ORDER BY total DESC LIMIT 5
+
+Q: "Classifique as despesas em 'Baixo' (menor que 1000), 'Médio' (entre 1000 e 10000) e 'Alto' (maior que 10000) e conte quantas existem em cada categoria."
+Schema_links: [detalhes_despesa.valor,1000,10000]
+SQL: SELECT CASE WHEN valor < 1000 THEN 'Baixo' WHEN valor BETWEEN 1000 AND 10000 THEN 'Médio' ELSE 'Alto' END as categoria, COUNT(*) as quantidade, SUM(valor) as valor_total FROM detalhes_despesa GROUP BY categoria ORDER BY valor_total DESC
 
 """
 plan_easy_sql_prompt_template = ChatPromptTemplate(

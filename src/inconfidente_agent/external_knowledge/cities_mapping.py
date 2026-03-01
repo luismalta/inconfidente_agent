@@ -22,7 +22,7 @@ Normalize cities names to coded names used in the database using the following m
 - ritapolis = Ritápolis
 - santabarbaradotugurio = Santa Bárbara do Tugúrio
 - santacruzdeminas = Santa Cruz de Minas
-- saojoaodelrei = São João del-Rei
+- saojoaodelrei = São João del Rei
 - saotiago = São Tiago
 - tiradentes = Tiradentes
 """
