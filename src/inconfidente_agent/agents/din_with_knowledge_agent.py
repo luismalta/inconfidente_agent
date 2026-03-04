@@ -210,15 +210,3 @@ class DinKnowledge(AgentInterface):
     
     def _run_core(self, llm: any, state: State):
         pass
-        
-
-
-agent = DinKnowledge()
-question = "Para cada despesa, mostre o valor total, a quantidade de itens e a quantidade de notas fiscais associadas."
-# question = "Quais os 5 municípios com maior valor médio de despesa por beneficiário?"
-# question = "Qual o valor total de despensa do municipios de tirandentes no ano de 2024?"
-# question = "Classifique as despesas em 'Baixo' (menor que 1000), 'Médio' (entre 1000 e 10000) e 'Alto' (maior que 10000) e conte quantas existem em cada categoria."
-# question = "Identifique os beneficiários que representam 80% do valor total de despesas (Princípio de Pareto)."
-agent.run_workflow(question)
-
-# agent.print_graph("din_agent_graph.txt")
