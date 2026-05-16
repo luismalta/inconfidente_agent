@@ -2,10 +2,13 @@ from langgraph.graph import StateGraph, START, END
 
 from inconfidente_agent.agents.agent_interface import AgentInterface
 from inconfidente_agent.state import State
-from inconfidente_agent.response_parsers import ClassificationResponse
 from inconfidente_agent.external_knowledge import cities_description
 from inconfidente_agent.tools.postgres import (
     execute_sql, get_schemas_info
+)
+from inconfidente_agent.response_parsers import (
+    QueryResponseParser,
+    ClassificationResponseParser
 )
 from inconfidente_agent.prompts import (
     schema_linking_prompt_template,
@@ -80,9 +83,7 @@ class Din(AgentInterface):
     
     def question_classification(self, state: State):
 
-        llm_structured = self.llm.with_structured_output(ClassificationResponse)
-
-        response = llm_structured.invoke(
+        response = self.llm.with_structured_output(ClassificationResponseParser).invoke(
             query_classification_prompt_template.invoke({
                 "schemas_info": state["schemas_info"],
                 "schema_linking_output": state["schema_linking_output"],
@@ -118,7 +119,7 @@ class Din(AgentInterface):
         return state
 
     def easy_route(self, state: State):
-        response = self.llm_structured.invoke(
+        response = self.llm.with_structured_output(QueryResponseParser).invoke(
             plan_easy_sql_prompt_template.invoke({
                 "input": state["messages"],
                 "schemas_info": state["schemas_info"],
@@ -134,7 +135,7 @@ class Din(AgentInterface):
         return state
     
     def non_nested_route(self, state: State):
-        response = self.llm_structured.invoke(
+        response = self.llm.with_structured_output(QueryResponseParser).invoke(
             non_nested_route_prompt_template.invoke({
                 "input": state["messages"],
                 "schema_linking_output": state["schema_linking_output"],
@@ -150,7 +151,7 @@ class Din(AgentInterface):
         return state
 
     def nested_route(self, state: State):
-        response = self.llm_structured.invoke(
+        response = self.llm.with_structured_output(QueryResponseParser).invoke(
             nested_route_prompt_template.invoke({
                 "input": state["messages"],
                 "schema_linking_output": state["schema_linking_output"],
@@ -166,7 +167,7 @@ class Din(AgentInterface):
         return state
 
     def self_correction(self, state: State):
-        response = self.llm_structured.invoke(
+        response = self.llm.with_structured_output(QueryResponseParser).invoke(
             self_correction_prompt_template.invoke({
                 "sql": state["query"],
                 "schemas_info": state["schemas_info"],
@@ -185,7 +186,7 @@ class Din(AgentInterface):
         current_attempt = state.get("correction_attempts", 0)
         state["correction_attempts"] = current_attempt + 1
 
-        response = self.llm_structured.invoke(
+        response = self.llm.with_structured_output(QueryResponseParser).invoke(
             error_correction_prompt_template.invoke({
                 "original_sql": state["query"],
                 "error_message": state["error_message"],

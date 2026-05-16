@@ -1,8 +1,8 @@
 from pydantic import BaseModel, Field
 
 
-class QueryResponse(BaseModel):
+class QueryResponseParser(BaseModel):
     """
     Represents a SQL query response from the agent.
     """
-    sql_query: str = Field(..., description="The SQL query to retrieve the requested data")
+    sql_query: str = Field(..., description="Only the SQL query generated to retrieve the requested data")

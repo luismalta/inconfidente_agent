@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
 
-class ClassificationResponse(BaseModel):
+class ClassificationResponseParser(BaseModel):
     """
     Represents the classification of a SQL query.
     """

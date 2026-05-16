@@ -1,7 +1,7 @@
-from .classification_response import ClassificationResponse
-from .query_response import QueryResponse
+from .classification_response import ClassificationResponseParser
+from .query_response import QueryResponseParser
 
 __all__ = [
-    ClassificationResponse,
-    QueryResponse
+    ClassificationResponseParser,
+    QueryResponseParser
 ]

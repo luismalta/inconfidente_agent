@@ -2,10 +2,14 @@ from abc import ABC
 
 from langgraph.graph import StateGraph, START, END
 
+from langchain.agents.structured_output import ToolStrategy
 from langchain.chat_models import init_chat_model
 
-from inconfidente_agent.response_parsers import QueryResponse
 from inconfidente_agent.state import State
+from inconfidente_agent.response_parsers import (
+    QueryResponseParser,
+    ClassificationResponseParser
+)
 
 class AgentInterface(ABC):
 
