@@ -4,6 +4,8 @@ from langgraph.graph import StateGraph, START, END
 
 from langchain.agents.structured_output import ToolStrategy
 from langchain.chat_models import init_chat_model
+from langchain_ollama import ChatOllama
+from langchain_anthropic import ChatAnthropic
 
 from inconfidente_agent.state import State
 from inconfidente_agent.response_parsers import (
@@ -13,34 +15,50 @@ from inconfidente_agent.response_parsers import (
 
 class AgentInterface(ABC):
 
-    def __init__(self, model: str = "qwen3:14b", temperature: float = 0.1, num_predict: int = 2048, num_ctx: int = 4096):
-        self.llm = self._build_llm(model, temperature, num_predict, num_ctx)
-        self.llm_structured = self.llm.with_structured_output(QueryResponse)
+    def __init__(self, provider: str = "ollama", model: str = "qwen3:14b", temperature: float = 0.7, **kwargs):
+        if provider == "ollama":
+            self.llm = self._build_ollama_llm(
+                model, temperature, **kwargs
+            )
+        elif provider == "openai":
+            self.llm = self._build_openai_llm(
+                model, temperature, **kwargs
+            )
+        elif provider == "anthropic":
+            self.llm = self._build_anthropic_llm(
+                model, temperature,  **kwargs
+            )
         self.graph = self._build_graph().compile()
         self.state: State = State()
 
-    def _build_llm(self, model: str, temperature: float, num_predict: int, num_ctx: int):
-        return init_chat_model(
-            model_provider="ollama",
+    def _build_ollama_llm(self, model: str, temperature: float, **kwargs):
+        return ChatOllama(
             model=model,
             temperature=temperature,
-            num_predict=num_predict,
-            num_ctx=num_ctx,
+            **kwargs
+        )
+    def _build_anthropic_llm(self, model: str, temperature: float, **kwargs):
+        return ChatAnthropic(
+            base_url=kwargs.get("base_url", "http://localhost:1234"),
+            model=model,
+            temperature=temperature,
+            api_key="not-needed",
+            **kwargs
+        )
+    
+
+    def _build_openai_llm(self, model: str, temperature: float, num_ctx: int, **kwargs):
+        return init_chat_model(
+            model_provider="openai",
+            base_url=kwargs.get("base_url", "http://localhost:1234/v1"),
+            model=model,
+            temperature=temperature,
+            api_key="not-needed",
+            **kwargs
         )
 
     def _build_graph(self) -> StateGraph:
-
-        pass
-
-        graph_builder = StateGraph(State)
-
-        graph_builder.add_node("run_core", self.run_core)
-        graph_builder.add_node("execute_planning", self.execute_planning)
-        graph_builder.add_edge(START, "run_core")
-        graph_builder.add_edge("run_core", "execute_planning")
-        graph_builder.add_edge("execute_planning", END)
-
-        return graph_builder
+        raise NotImplementedError("Subclasses must implement _build_graph method")
 
     def print_graph(self, file_path: str):
         try:

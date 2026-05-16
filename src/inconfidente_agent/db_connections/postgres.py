@@ -58,41 +58,37 @@ class PostgresConnection(DBConnectionInterface):
             cursor.close()
 
     def get_schemas_info(self, schema_name: str = 'public') -> str:
-        """Get information about the schemas in the database.
-        
-        Args:
-            schema_name: The schema name to retrieve information from (default: 'public')
-            
-        Returns:
-            A formatted string with table and column information including data types.
-        """
-        schema_info = []
+        """Get DDL (CREATE TABLE statements) for all tables in the schema.
 
+        Args:
+            schema_name: The schema name to retrieve DDL from (default: 'public')
+
+        Returns:
+            A string with one CREATE TABLE statement per table.
+        """
         tables = self.execute_query(
             """
-            SELECT table_name 
-            FROM information_schema.tables 
+            SELECT table_name
+            FROM information_schema.tables
             WHERE table_schema = %s
-            AND table_type = 'BASE TABLE';
+            AND table_type = 'BASE TABLE'
+            ORDER BY table_name;
             """,
             (schema_name,),
         )
 
-        for table in tables:
-            table_name = table[0]
-            columns = self._get_columns_info(schema_name, table_name)
-            column_descriptions = [f"{col['name']} ({col['data_type']})" for col in columns]
-            schema_info.append(f"Table {table_name}, columns = [{', '.join(column_descriptions)}]")
+        ddl_statements = []
+        for (table_name,) in tables:
+            ddl_statements.append(self._build_create_table_ddl(schema_name, table_name))
 
-        return "\n".join(schema_info)
+        return "\n\n".join(ddl_statements)
 
-    def _get_columns_info(self, schema_name: str, table_name: str) -> list:
-        """Get information about columns in the specified table."""
-        columns_info = []
-
+    def _build_create_table_ddl(self, schema_name: str, table_name: str) -> str:
+        """Build a CREATE TABLE DDL statement for the given table."""
         columns = self.execute_query(
             """
-            SELECT column_name, data_type, is_nullable, column_default
+            SELECT column_name, data_type, character_maximum_length,
+                   numeric_precision, numeric_scale, is_nullable, column_default
             FROM information_schema.columns
             WHERE table_schema = %s AND table_name = %s
             ORDER BY ordinal_position;
@@ -100,18 +96,50 @@ class PostgresConnection(DBConnectionInterface):
             (schema_name, table_name),
         )
 
-        for column in columns:
-            column_name, data_type, is_nullable, column_default = column
-            columns_info.append(
-                {
-                    "name": column_name,
-                    "data_type": data_type,
-                    "is_nullable": is_nullable,
-                    "default": column_default,
-                }
+        primary_keys = {
+            row[0]
+            for row in self.execute_query(
+                """
+                SELECT kcu.column_name
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                    ON tc.constraint_name = kcu.constraint_name
+                    AND tc.table_schema = kcu.table_schema
+                WHERE tc.table_schema = %s
+                  AND tc.table_name = %s
+                  AND tc.constraint_type = 'PRIMARY KEY';
+                """,
+                (schema_name, table_name),
             )
+        }
 
-        return columns_info
+        col_defs = []
+        for col_name, data_type, char_max_len, num_precision, num_scale, is_nullable, col_default in columns:
+            type_str = self._format_type(data_type, char_max_len, num_precision, num_scale)
+            parts = [f"    {col_name} {type_str}"]
+            if is_nullable == 'NO':
+                parts.append("NOT NULL")
+            if col_default is not None:
+                parts.append(f"DEFAULT {col_default}")
+            col_defs.append(" ".join(parts))
+
+        if primary_keys:
+            pk_cols = ", ".join(
+                col[0] for col in columns if col[0] in primary_keys
+            )
+            col_defs.append(f"    PRIMARY KEY ({pk_cols})")
+
+        return f"CREATE TABLE {schema_name}.{table_name} (\n" + ",\n".join(col_defs) + "\n);"
+
+    def _format_type(self, data_type: str, char_max_len, num_precision, num_scale) -> str:
+        """Format a column type string with precision/length when relevant."""
+        if data_type in ('character varying', 'character') and char_max_len:
+            return f"{data_type}({char_max_len})"
+        if data_type == 'numeric' and num_precision:
+            if num_scale:
+                return f"numeric({num_precision},{num_scale})"
+            return f"numeric({num_precision})"
+        return data_type
     
     def get_available_cities(self) -> list:
         response = self.execute_query("select distinct(municipio) from receita")

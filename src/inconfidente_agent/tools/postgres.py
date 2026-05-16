@@ -39,8 +39,8 @@ def execute_sql(query: str) -> Any:
 
 
 @tool
-def get_schemas_info() -> dict:
-    """Get information about the database schemas."""
+def get_schemas_info() -> str:
+    """Get the DDL (CREATE TABLE statements) for all tables in the public schema."""
     logger.debug("Fetching schemas info")
     try:
         schemas_info = db_connection.get_schemas_info()

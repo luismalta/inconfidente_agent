@@ -70,8 +70,6 @@ class Din(AgentInterface):
             schema_linking_prompt_template.invoke({
                 "input": state["question"],
                 "schemas_info": schema_info,
-                "tables_description": "",
-                "cities_description": cities_description
             })
         )
         
@@ -87,7 +85,7 @@ class Din(AgentInterface):
             query_classification_prompt_template.invoke({
                 "schemas_info": state["schemas_info"],
                 "schema_linking_output": state["schema_linking_output"],
-                "input": state["question"],
+                "input": state["question"]
             })
         )
 
@@ -123,9 +121,7 @@ class Din(AgentInterface):
             plan_easy_sql_prompt_template.invoke({
                 "input": state["messages"],
                 "schemas_info": state["schemas_info"],
-                "schema_linking_output": state["schema_linking_output"],
-                "tables_description": "",
-                "cities_description": cities_description
+                "schema_linking_output": state["schema_linking_output"]
             })
         )
 
@@ -139,9 +135,7 @@ class Din(AgentInterface):
             non_nested_route_prompt_template.invoke({
                 "input": state["messages"],
                 "schema_linking_output": state["schema_linking_output"],
-                "schemas_info": state["schemas_info"],
-                "tables_description": "",
-                "cities_description": cities_description
+                "schemas_info": state["schemas_info"]
             })
         )
 
@@ -155,9 +149,7 @@ class Din(AgentInterface):
             nested_route_prompt_template.invoke({
                 "input": state["messages"],
                 "schema_linking_output": state["schema_linking_output"],
-                "schemas_info": state["schemas_info"],
-                "tables_description": "",
-                "cities_description": cities_description
+                "schemas_info": state["schemas_info"]
             })
         )
 
@@ -171,9 +163,7 @@ class Din(AgentInterface):
             self_correction_prompt_template.invoke({
                 "sql": state["query"],
                 "schemas_info": state["schemas_info"],
-                "input": state["messages"],
-                "tables_description": "",
-                "cities_description": cities_description
+                "input": state["messages"]
             })
         )
 
@@ -190,9 +180,7 @@ class Din(AgentInterface):
             error_correction_prompt_template.invoke({
                 "original_sql": state["query"],
                 "error_message": state["error_message"],
-                "schemas_info": state["schemas_info"],
-                "tables_description": "",
-                "cities_description": cities_description,
+                "schemas_info": state["schemas_info"]
             })
         )
 
