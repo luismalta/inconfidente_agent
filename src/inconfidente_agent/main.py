@@ -21,10 +21,10 @@ if not any(isinstance(h, logging.FileHandler) and getattr(h, 'baseFilename', '')
 logger.propagate = False
 
 
-question = "Para cada município em 2025, identifique o trimestre com maior e menor valor de despesa. Mostre os 10 municípios com maior valor no trimestre de pico."
+question = "Quantas vezes cada CNPJ (extraído do credor) aparece em fato_despesa em mais de um município? Liste os 10 com maior dispersão."
 
 model = "qwen/qwen3-14b"
-agent = Agent(provider="anthropic", model=model, temperature=0.7, top_p=0.8)
+agent = Agent(provider="anthropic", model=model, temperature=0.7, top_p=0.8, max_tokens=32768)
 result = agent.run_workflow(question)
 logger.info(f"Result for model {model}: {result}")
 
