@@ -14,6 +14,25 @@ self_correction_system_message = """You are an expert in PostgreSQL.
 4) Pay attention to the columns that are used for the GROUP BY clause
 5) Pay attention to the columns that are used for the SELECT clause
 6) Only change the GROUP BY clause when necessary
+7) `exercicio` is an INTEGER column: use `exercicio = 2025`, NEVER `exercicio = '2025'`
+8) This star schema has NO declared foreign keys. Joins between a fact and its
+   dimension use the implicit key `dim_<x>.fato_<y>_id = fato_<y>.id` (e.g.
+   `dim_empenho_subempenho.fato_despesa_id = fato_despesa.id`,
+   `dim_contrato.fato_licitacao_id = fato_licitacao.id`). Consult the JOIN MAP
+   in the schema/domain context above.
+9) When `EXTRACT(MONTH FROM <date>)` (or DAY/YEAR) is used as a grouping key or
+   an output column, cast it with `::int`
+10) In `ORDER BY ... DESC` over a nullable column, add `NULLS LAST` so NULLs do
+    not sort to the top
+11) For totals/rankings of "empenho"/"despesa"/"gasto", aggregate
+    `fato_despesa.valor` directly (each row IS an empenho). Do NOT join
+    `dim_empenho_subempenho` unless the question is about payment/settlement
+    ("pago"/"liquidado"); that table is payment detail, not the empenho total
+12) Any query with a window function (ROW_NUMBER/RANK/...) or LIMIT/top-N must
+    have a tie-breaker in `ORDER BY` (append the row id, e.g.
+    `ORDER BY valor DESC, id ASC`) so equal values sort deterministically
+13) Project the columns the question asks for: when it says "list/show the X",
+    include X's identifying column (id/name), not only the metric
 
 ## Database schema:
 {schemas_info}
