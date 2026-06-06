@@ -1,2 +1,3 @@
-from .cities_mapping import cities_description
-from .tables_description import tables_description
+from .domain_context import DOMAIN_CONTEXT
+
+__all__ = ["DOMAIN_CONTEXT"]
