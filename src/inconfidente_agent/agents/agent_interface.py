@@ -22,14 +22,28 @@ class AgentInterface(ABC):
             )
         elif provider == "openai":
             self.llm = self._build_openai_llm(
-                model, temperature, **kwargs
+                model, temperature, **self._drop_disabled_top_k(kwargs)
             )
         elif provider == "anthropic":
             self.llm = self._build_anthropic_llm(
-                model, temperature,  **kwargs
+                model, temperature, **self._drop_disabled_top_k(kwargs)
             )
         self.graph = self._build_graph().compile()
         self.state: State = State()
+
+    @staticmethod
+    def _drop_disabled_top_k(kwargs: dict) -> dict:
+        """Omit ``top_k`` when it is set to "disabled" (<= 0).
+
+        ``top_k=0`` is the llama.cpp/Ollama convention for *no top-k limit*,
+        but the LM Studio OpenAI/Anthropic-compatible endpoints reject it with
+        HTTP 400 ("request.top_k: Number must be greater than 0"), which kills
+        the whole model run. Dropping the key lets the server apply no top-k
+        limit instead of erroring, preserving the config author's intent."""
+        top_k = kwargs.get("top_k")
+        if top_k is not None and top_k <= 0:
+            return {k: v for k, v in kwargs.items() if k != "top_k"}
+        return kwargs
 
     def _build_ollama_llm(self, model: str, temperature: float, **kwargs):
         return ChatOllama(
