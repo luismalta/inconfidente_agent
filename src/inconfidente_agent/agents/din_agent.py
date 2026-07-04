@@ -64,8 +64,16 @@ class Din(AgentInterface):
         # O DDL não tem foreign keys nem semântica de domínio; anexamos o
         # DOMAIN_CONTEXT uma vez aqui para que todas as etapas downstream
         # (classification, rotas, self/error-correction) o herdem via
-        # schemas_info.
-        schema_info = get_schemas_info.invoke({}) + "\n" + DOMAIN_CONTEXT
+        # schemas_info. No modo "enxuto" (Fase 1) usamos só o DOMAIN_CONTEXT,
+        # sem DDL — idêntico ao contexto do treino dos arms de FT (paridade T3).
+        if self.context_mode == "enxuto":
+            schema_info = DOMAIN_CONTEXT
+        elif self.context_mode == "ddl_only":
+            # só o schema cru (DDL), sem domínio — arm S1 (isola o pipeline;
+            # S2full - S1 mede o efeito do DOMAIN_CONTEXT).
+            schema_info = get_schemas_info.invoke({})
+        else:
+            schema_info = get_schemas_info.invoke({}) + "\n" + DOMAIN_CONTEXT
 
         response = self.llm.invoke(
             schema_linking_prompt_template.invoke(
@@ -176,7 +184,9 @@ class Din(AgentInterface):
                 {
                     "sql": state["query"],
                     "schemas_info": state["schemas_info"],
-                    "input": state["messages"],
+                    # a pergunta limpa (state["messages"] injetava o repr da
+                    # lista de mensagens no {input} do system — paridade T3).
+                    "input": state["question"],
                 }
             )
         )
