@@ -16,6 +16,11 @@ from inconfidente_agent.response_parsers import (
 class AgentInterface(ABC):
 
     def __init__(self, provider: str = "ollama", model: str = "qwen3:14b", temperature: float = 0.7, **kwargs):
+        # context_mode controla o que entra em {schemas_info}: "full" = DDL +
+        # DOMAIN_CONTEXT (default, comportamento histórico); "enxuto" = só o
+        # DOMAIN_CONTEXT (sem DDL), para os arms S2enx/S3/S4 da Fase 1. Pop antes
+        # de repassar kwargs ao builder do LLM, que rejeitaria a chave.
+        self.context_mode = kwargs.pop("context_mode", "full")
         if provider == "ollama":
             self.llm = self._build_ollama_llm(
                 model, temperature, **kwargs
@@ -52,6 +57,39 @@ class AgentInterface(ABC):
             **kwargs
         )
     def _build_anthropic_llm(self, model: str, temperature: float, **kwargs):
+        # real_api=True (REF-comm): fala com a API REAL da Anthropic (chave em
+        # ANTHROPIC_API_KEY), não o LM Studio local. thinking={"type":"adaptive"}
+        # liga o raciocínio adaptativo (custo: tokens de thinking são cobrados
+        # como output). Gated: nenhum config existente seta real_api, então o
+        # caminho local (REF-open, evals) fica intocado.
+        real_api = kwargs.pop("real_api", False)
+        thinking = kwargs.pop("thinking", None)
+
+        if real_api:
+            import os
+
+            params = {
+                "model": model,
+                "anthropic_api_key": os.environ["ANTHROPIC_API_KEY"],
+            }
+            # Sampling params na API real:
+            #   - top_p + temperature JUNTOS -> 400 em todo Claude 4+.
+            #   - Opus 4.7/4.8 e Fable rejeitam temperature/top_p/top_k por completo.
+            # Regra segura: dropar top_p/top_k sempre; manter só temperature, e
+            # apenas nos modelos que a aceitam (Sonnet). Opus/Fable: nada.
+            kwargs.pop("top_p", None)
+            kwargs.pop("top_k", None)
+            rejects_sampling = any(
+                m in model for m in ("opus-4-8", "opus-4-7", "fable")
+            )
+            if not rejects_sampling:
+                params["temperature"] = temperature
+            if thinking is not None:
+                params["thinking"] = thinking
+            params.update(kwargs)  # max_tokens, betas, etc.
+            return ChatAnthropic(**params)
+
+        # caminho histórico: LM Studio local (OpenAI/Anthropic-compatible)
         return ChatAnthropic(
             base_url=kwargs.get("base_url", "http://localhost:1234"),
             model=model,
